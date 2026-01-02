@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LoloPodcast - Professional Intelligence</title>
+    <!-- 引入 FontAwesome 圖示 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- 引入 Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@400;600;700&family=Noto+Sans+TC:wght@300;400;500;700&family=Playfair+Display:wght@600;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- CSS 變數定義 (BCG 風格) --- */
+        :root {
+            --primary: #175c4c;       /* BCG 風格深綠 */
+            --primary-dark: #0d382e;
+            --accent: #9d8b62;        /* 金色/卡其色點綴 */
+            --bg-body: #f7f9fa;       /* 極淺灰白背景 */
+            --bg-card: #FFFFFF;
+            --text-main: #212121;     /* 近黑 */
+            --text-muted: #666666;
+            --border: #e0e0e0;
+            --shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+            --header-height: 70px;
+            --footer-height: 40px;
+            --nav-width: 300px;
+            --font-serif: 'Playfair Display', 'Noto Serif TC', serif;
+            --font-sans: 'Roboto', 'Noto Sans TC', sans-serif;
+            --highlight-bg: rgba(23, 92, 76, 0.1); /* 朗讀時的高亮背景 */
+        }
+
+        /* 深色模式變數 */
+        body.dark-mode {
+            --bg-body: #121212;
+            --bg-card: #1e1e1e;
+            --text-main: #e0e0e0;
+            --text-muted: #a0a0a0;
+            --border: #333333;
+            --primary: #2d8a74;
+            --primary-dark: #175c4c;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            --highlight-bg: rgba(45, 138, 116, 0.2);
+        }
+
+        /* --- 全域設定 --- */
+        * { box-sizing: border-box; margin: 0; padding: 0; outline: none; }
+        
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            padding-top: var(--header-height);
+            padding-bottom: var(--footer-height);
+            transition: background-color 0.3s ease, color 0.3s ease;
+            line-height: 1.7;
+            -webkit-font-smoothing: antialiased;
+            scroll-behavior: smooth;
+        }
+
+        h1, h2, h3, .brand { font-family: var(--font-serif); }
+        button { cursor: pointer; border: none; background: none; font-family: inherit; }
+        a { text-decoration: none; color: var(--primary); font-weight: 500; }
+        ul { list-style: none; }
+
+        /* --- 固定頁首 Header --- */
+        header {
+            position: fixed; top: 0; left: 0; right: 0;
+            height: var(--header-height);
+            background-color: var(--bg-card);
+            border-bottom: 3px solid var(--primary);
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0 2rem;
+            z-index: 1000;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .header-left { display: flex; align-items: center; gap: 1rem; }
+        
+        .brand-container { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+        .logo-box {
+            width: 40px; height: 40px;
+            background-color: var(--primary); color: white;
+            border-radius: 8px; /* 圓角方框 */
+            display: flex; align-items: center; justify-content: center;
+            font-family: var(--font-serif); font-weight: 700; font-size: 1rem;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+            flex-shrink: 0;
+        }
+        .brand-text {
+            font-size: 1.4rem; font-weight: 700; color: var(--primary);
+            letter-spacing: 0.5px; text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .header-right { display: flex; align-items: center; gap: 1rem; }
+
+        /* Header 按鈕 */
+        .icon-btn {
+            width: 38px; height: 38px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--text-main); transition: 0.2s;
+            border: 1px solid transparent;
+        }
+        .icon-btn:hover { background-color: rgba(0,0,0,0.05); border-color: var(--border); }
+        
+        .nav-link-btn {
+            font-size: 0.9rem; font-weight: 600; color: var(--text-muted);
+            padding: 5px 10px; border-radius: 4px; transition: 0.2s;
+            display: none; /* 預設隱藏 */
+            align-items: center; gap: 5px;
+            white-space: nowrap;
+        }
+        .nav-link-btn:hover { background: rgba(0,0,0,0.05); color: var(--primary); }
+        .nav-link-btn i { font-size: 0.8rem; }
+
+        .lang-switch {
+            font-size: 0.8rem; font-weight: 700; padding: 0 12px; border: 1px solid var(--text-main);
+            border-radius: 0; height: 32px; color: var(--text-main); text-transform: uppercase;
+            letter-spacing: 1px; transition: 0.2s;
+        }
+        .lang-switch:hover { background: var(--text-main); color: var(--bg-card); }
+
+        /* 播放控制器與語音選擇 */
+        #player-wrapper {
+            display: flex; align-items: center; gap: 10px;
+            border: 1px solid var(--border); padding: 4px 12px; border-radius: 30px;
+            background: var(--bg-body); margin-right: 10px; display: none;
+            max-width: 100%;
+        }
+        #voice-select {
+            background: transparent; border: none; font-size: 0.8rem; 
+            color: var(--text-main); max-width: 140px; cursor: pointer;
+            border-right: 1px solid var(--border); margin-right: 5px; padding-right: 5px;
+            text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
+        }
+        #player-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+        #player-controls button { color: var(--primary); }
+
+        /* --- 固定頁尾 Footer --- */
+        footer {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            height: var(--footer-height);
+            background-color: var(--bg-card);
+            border-top: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0 2rem; z-index: 900;
+            font-size: 0.75rem; color: var(--text-muted);
+        }
+        footer a { color: var(--text-muted); border-bottom: 1px dotted var(--text-muted); }
+        footer a:hover { color: var(--primary); border-bottom-style: solid; }
+
+        /* --- 側邊選單 Sidebar --- */
+        #sidebar {
+            position: fixed; top: 0; left: 0; bottom: 0;
+            width: var(--nav-width);
+            background-color: var(--bg-card);
+            border-right: 1px solid var(--border);
+            transform: translateX(-100%);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1100;
+            display: flex; flex-direction: column;
+            box-shadow: 4px 0 16px rgba(0,0,0,0.1);
+        }
+        #sidebar.open { transform: translateX(0); }
+        
+        .sidebar-header {
+            height: var(--header-height); display: flex; align-items: center;
+            justify-content: space-between; padding: 0 1.5rem;
+            border-bottom: 1px solid var(--border);
+            font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--primary);
+        }
+
+        #history-list { overflow-y: auto; flex: 1; padding: 0; }
+        .history-item {
+            padding: 1.5rem; border-bottom: 1px solid var(--border);
+            cursor: pointer; transition: 0.2s; position: relative;
+        }
+        .history-item:hover { background-color: rgba(23, 92, 76, 0.05); border-left: 4px solid var(--primary); }
+        .history-item.active { background-color: rgba(23, 92, 76, 0.1); border-left: 4px solid var(--primary); }
+        
+        .history-title { font-weight: 600; display: block; margin-bottom: 6px; font-family: var(--font-serif); font-size: 1.05rem; }
+        .history-meta { display: flex; gap: 8px; font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        .delete-btn {
+            position: absolute; right: 15px; top: 15px;
+            color: #d32f2f; opacity: 0; transition: 0.2s;
+        }
+        .history-item:hover .delete-btn { opacity: 1; }
+
+        /* 遮罩層 */
+        #overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+            z-index: 1050; display: none; backdrop-filter: blur(2px);
+        }
+        #overlay.show { display: block; }
+
+        /* --- 主要內容區 Main --- */
+        main {
+            max-width: 1000px; margin: 0 auto; padding: 2rem 2rem;
+            min-height: calc(100vh - var(--header-height) - var(--footer-height));
+        }
+
+        /* 1. 首頁/搜尋區塊 */
+        #search-view {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            height: 70vh; text-align: center;
+        }
+        .search-card {
+            background: var(--bg-card); padding: 3.5rem;
+            width: 100%; max-width: 700px;
+            border-top: 5px solid var(--primary);
+            box-shadow: var(--shadow);
+        }
+        .search-title {
+            font-size: 2.2rem; margin-bottom: 2rem; color: var(--primary);
+            font-weight: 700;
+        }
+        
+        .input-group { margin-bottom: 1.5rem; text-align: left; }
+        .input-group label {
+            display: block; margin-bottom: 0.8rem; font-weight: 600; 
+            font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted);
+        }
+        
+        input[type="text"], select {
+            width: 100%; padding: 1rem; border-radius: 0;
+            border: 1px solid var(--border); background: var(--bg-body);
+            color: var(--text-main); font-size: 1.1rem; transition: 0.2s;
+            font-family: var(--font-serif);
+        }
+        input:focus, select:focus { border-color: var(--primary); box-shadow: none; outline: 1px solid var(--primary); }
+
+        .btn-primary {
+            width: 100%; background-color: var(--primary); color: white;
+            padding: 1rem; font-weight: 600; font-size: 1rem;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            transition: 0.2s; text-transform: uppercase; letter-spacing: 1px;
+            margin-top: 1rem;
+        }
+        .btn-primary:hover { background-color: var(--primary-dark); }
+        .btn-primary:disabled { opacity: 0.7; cursor: not-allowed; }
+
+        /* 2. 內容展示區塊 */
+        #content-view { display: none; animation: fadeIn 0.5s ease; }
+        
+        .meta-header { margin-bottom: 3rem; border-bottom: 1px solid var(--border); padding-bottom: 1.5rem; position: relative; }
+        .meta-tags { display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; flex-wrap: wrap; }
+        .meta-tag-keyword {
+            background: var(--text-main); color: var(--bg-card);
+            padding: 4px 12px; font-size: 0.75rem; font-weight: 700; 
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+        .meta-tag-period {
+            border: 1px solid var(--primary); color: var(--primary);
+            padding: 3px 10px; font-size: 0.75rem; font-weight: 600;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        
+        .meta-title { font-size: 2.5rem; margin-bottom: 0.5rem; line-height: 1.2; color: var(--primary); }
+        .meta-info {
+            color: var(--text-muted); font-size: 0.9rem; display: flex; 
+            justify-content: space-between; align-items: center; margin-top: 1rem;
+            font-family: var(--font-serif); font-style: italic; flex-wrap: wrap; gap: 10px;
+        }
+        
+        .section-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 1.5rem; border-bottom: 2px solid var(--primary);
+            padding-bottom: 0.5rem; margin-top: 2rem;
+        }
+        .section-title {
+            font-size: 1.2rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+            color: var(--text-main); display: flex; align-items: center; gap: 10px;
+        }
+
+        .summary-container {
+            background: var(--bg-card); padding: 2rem; box-shadow: var(--shadow);
+            border-left: 5px solid var(--accent);
+        }
+        
+        /* 朗讀段落樣式 */
+        .summary-text { font-size: 1.15rem; line-height: 1.9; color: var(--text-main); }
+        
+        /* 段落與高亮樣式 */
+        .speech-paragraph {
+            margin-bottom: 1.5rem;
+            padding: 15px;
+            border-radius: 6px;
+            transition: background-color 0.4s ease, transform 0.2s ease;
+            border-left: 3px solid transparent; /* 預留邊框位置，避免跳動 */
+        }
+        /* 朗讀時的高亮樣式 */
+        .speech-active {
+            background-color: var(--highlight-bg);
+            border-left: 3px solid var(--primary);
+        }
+
+        /* Flip Cards */
+        .term-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem;
+        }
+        .flip-card {
+            background-color: transparent; width: 100%; height: 200px;
+            perspective: 1000px; cursor: pointer;
+        }
+        .flip-card-inner {
+            position: relative; width: 100%; height: 100%;
+            text-align: center; transition: transform 0.6s;
+            transform-style: preserve-3d; box-shadow: var(--shadow);
+        }
+        .flip-card:hover .flip-card-inner, .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-card-front, .flip-card-back {
+            position: absolute; width: 100%; height: 100%;
+            -webkit-backface-visibility: hidden; backface-visibility: hidden;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            padding: 1.5rem;
+        }
+        .flip-card-front {
+            background-color: var(--bg-card); color: var(--primary);
+            border: 1px solid var(--border); border-top: 4px solid var(--primary);
+        }
+        .flip-card-front h3 {
+            font-size: 1.4rem; font-weight: 700; margin-bottom: 0.5rem;
+            font-family: var(--font-serif);
+        }
+        .flip-card-front .hint {
+            font-size: 0.75rem; color: var(--text-muted); margin-top: 10px;
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+        .flip-card-back {
+            background-color: var(--primary); color: white;
+            transform: rotateY(180deg); text-align: left; align-items: flex-start;
+        }
+        .flip-card-back p { font-size: 0.95rem; line-height: 1.6; }
+
+        .source-list { background: var(--bg-card); padding: 1.5rem; box-shadow: var(--shadow); }
+        .source-list li { margin-bottom: 0.8rem; padding-bottom: 0.8rem; border-bottom: 1px solid var(--bg-body); }
+        .source-list li:last-child { border-bottom: none; margin-bottom: 0; }
+        .source-list a {
+            display: flex; align-items: center; gap: 10px; color: var(--text-main);
+            transition: 0.2s; font-family: var(--font-serif);
+        }
+        .source-list a:hover { color: var(--primary); transform: translateX(5px); }
+
+        .btn-outline {
+            border: 1px solid var(--text-main); padding: 6px 16px;
+            color: var(--text-main); font-size: 0.85rem; text-transform: uppercase;
+            letter-spacing: 0.5px; font-weight: 600; display: flex; align-items: center; gap: 8px;
+            transition: 0.2s;
+        }
+        .btn-outline:hover { background: var(--text-main); color: var(--bg-card); }
+        .btn-danger { border-color: #d32f2f; color: #d32f2f; }
+        .btn-danger:hover { background: #d32f2f; color: white; }
+
+        /* Loading */
+        .loading-overlay {
+            position: absolute; inset: 0; background: rgba(255,255,255,0.9);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 10;
+        }
+        body.dark-mode .loading-overlay { background: rgba(30, 30, 30, 0.9); }
+        .spinner { font-size: 2.5rem; color: var(--primary); animation: spin 1s linear infinite; margin-bottom: 1.5rem; }
+
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* RWD */
+        @media (max-width: 768px) {
+            header { padding: 0 1rem; }
+            .header-left { gap: 0.5rem; }
+            .brand-text { display: none; } /* 手機版隱藏 Podcast 文字，保留 Logo */
+            .logo-box { width: 36px; height: 36px; font-size: 0.9rem; }
+            
+            .meta-title { font-size: 1.6rem; }
+            .search-card { padding: 2rem 1.5rem; }
+            .nav-link-btn { display: none !important; } /* 手機版不顯示回到搜尋文字按鈕，改用 Logo 回首頁 */
+            
+            #player-wrapper { 
+                position: fixed; bottom: var(--footer-height); left: 0; right: 0;
+                margin: 0; border-radius: 0; border: none; border-top: 1px solid var(--border);
+                background: var(--bg-card); padding: 10px; z-index: 890;
+                justify-content: space-between;
+                display: none; /* JS 控制 flex */
+            }
+            main { padding-bottom: 100px; } /* 為固定播放器預留空間 */
+            
+            footer { flex-direction: column; height: auto; padding: 15px; gap: 8px; text-align: center; }
+            
+            /* 調整手機板按鈕群組 */
+            .meta-info { flex-direction: column; align-items: flex-start; }
+            .meta-info > div { width: 100%; justify-content: space-between; margin-top: 10px; }
+            .btn-outline { flex: 1; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 固定頁首 -->
+    <header>
+        <div class="header-left">
+            <button class="icon-btn" id="menu-btn" aria-label="Toggle Menu"><i class="fa-solid fa-bars"></i></button>
+            <div class="brand-container" onclick="app.scrollToTop()" title="Scroll to Top">
+                <div class="logo-box">Lolo</div>
+                <div class="brand-text">Podcast</div>
+            </div>
+        </div>
+        <div class="header-right">
+            <!-- 回到搜尋按鈕 (桌機版顯示) -->
+            <button class="nav-link-btn" id="back-home-btn" onclick="app.goHome()">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <span data-i18n="backToSearch">Back to Search</span>
+            </button>
+
+            <!-- 播放控制區與語音選擇 -->
+            <div id="player-wrapper">
+                <!-- 語音下拉選單 -->
+                <select id="voice-select" title="Select Voice">
+                    <option value="">Default Voice</option>
+                </select>
+                <div id="player-controls">
+                    <button id="play-btn" title="Play/Pause"><i class="fa-solid fa-play"></i></button>
+                    <button id="stop-btn" title="Stop"><i class="fa-solid fa-stop"></i></button>
+                </div>
+            </div>
+            
+            <button class="lang-switch" id="lang-btn">EN</button>
+            <button class="icon-btn" id="theme-btn"><i class="fa-regular fa-moon"></i></button>
+        </div>
+    </header>
+
+    <!-- 側邊選單 -->
+    <nav id="sidebar">
+        <div class="sidebar-header">
+            <span data-i18n="history">歷史紀錄</span>
+            <button class="icon-btn" id="close-sidebar"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <ul id="history-list">
+            <!-- JS 動態生成 -->
+        </ul>
+    </nav>
+    <div id="overlay"></div>
+
+    <!-- 主要內容 -->
+    <main>
+        <!-- 1. 搜尋視圖 -->
+        <section id="search-view">
+            <div class="search-card" style="position: relative;">
+                <h1 class="search-title" data-i18n="searchTitle">Business Intelligence Search</h1>
+                
+                <div class="input-group">
+                    <label for="keyword" data-i18n="keywordLabel">Topic / Keyword</label>
+                    <input type="text" id="keyword" placeholder="e.g. Generative AI, TSMC, Semiconductor..." autocomplete="off">
+                </div>
+
+                <div class="input-group">
+                    <label for="period" data-i18n="periodLabel">Time Horizon</label>
+                    <select id="period">
+                        <option value="1d" data-i18n="1day">Past 1 Day</option>
+                        <option value="1w" data-i18n="1week">Past 1 Week</option>
+                        <option value="1m" data-i18n="1month">Past 1 Month</option>
+                        <option value="1q" data-i18n="1quarter">Past 1 Quarter</option>
+                    </select>
+                </div>
+
+                <button class="btn-primary" id="generate-btn">
+                    <span data-i18n="generateBtn">Generate Analysis</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+
+                <!-- Loading 遮罩 -->
+                <div id="loading" class="loading-overlay" style="display: none;">
+                    <i class="fa-solid fa-circle-notch spinner"></i>
+                    <span data-i18n="processing" style="font-weight: 600; letter-spacing: 1px;">ANALYZING DATA STREAMS...</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. 內容視圖 -->
+        <section id="content-view">
+            <div class="meta-header">
+                <div class="meta-tags">
+                    <span class="meta-tag-keyword" id="display-keyword">KEYWORD</span>
+                    <span class="meta-tag-period" id="display-period">1 WEEK</span>
+                </div>
+                <h1 class="meta-title" id="display-title">Title Here</h1>
+                <div class="meta-info">
+                    <span id="display-date">DATE</span>
+                    <div style="display: flex; gap: 10px; width: 100%;">
+                        <!-- Google Search Button -->
+                        <button class="btn-outline" id="google-search-btn" title="Verify on Google">
+                            <i class="fa-brands fa-google"></i> <span data-i18n="googleSearch">Google Search</span>
+                        </button>
+                        <button class="btn-outline" id="export-btn">
+                            <i class="fa-solid fa-download"></i> <span data-i18n="export">EXPORT</span>
+                        </button>
+                        <button class="btn-outline btn-danger" id="delete-curr-btn" style="flex: 0;">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- AI 摘要區 -->
+            <div class="section-header">
+                <div class="section-title">
+                    <i class="fa-solid fa-chart-line" style="color: var(--primary);"></i>
+                    <span data-i18n="summaryTitle">Executive Summary</span>
+                </div>
+            </div>
+            
+            <div class="summary-container">
+                <div id="summary-content" class="summary-text">
+                    <!-- AI 內容填入處 (改為多個 p 標籤) -->
+                </div>
+            </div>
+
+            <!-- 術語解釋 (翻轉卡片) -->
+            <div class="section-header">
+                <div class="section-title">
+                    <i class="fa-solid fa-book-journal-whills" style="color: var(--primary);"></i>
+                    <span data-i18n="termTitle">Key Terminology</span>
+                </div>
+            </div>
+            
+            <div id="term-list" class="term-grid">
+                <!-- 術語翻轉卡片填入處 -->
+            </div>
+
+            <!-- 來源 -->
+            <div class="section-header">
+                <div class="section-title">
+                    <i class="fa-solid fa-link" style="color: var(--primary);"></i>
+                    <span data-i18n="sourceTitle">Sources</span>
+                </div>
+            </div>
+            <ul id="source-list" class="source-list">
+                <!-- 來源填入處 -->
+            </ul>
+        </section>
+    </main>
+
+    <!-- 固定頁尾 -->
+    <footer>
+        <div class="footer-left">
+            <span>&copy; 2026 LoloPodcast. All Rights Reserved.</span>
+            <span style="margin-left: 10px;" id="update-date">Updated: 2026-01-02</span>
+        </div>
+        <div class="footer-right">
+            <a href="https://www.ibs.ncnu.edu.tw/index.php/faculty/tenured-professor/299-smlo" target="_blank">
+                Prof. Shihmin Lo (NCNU)
+            </a>
+        </div>
+    </footer>
+
+    <script>
+        const app = {
+            data: {
+                lang: 'en', // 預設語言：英文
+                theme: 'light',
+                history: [],
+                currentId: null,
+                isPlaying: false,
+                voices: []
+            },
+            
+            i18n: {
+                zh: {
+                    searchTitle: "商業智慧新聞搜尋",
+                    keywordLabel: "設定主題 (關鍵字)",
+                    periodLabel: "分析期間",
+                    "1day": "過去 1 日", "1week": "過去 1 週", "1month": "過去 1 個月", "1quarter": "過去 1 季",
+                    generateBtn: "生成 AI 洞察報告",
+                    processing: "AI 正在分析數百個來源...",
+                    summaryTitle: "執行摘要",
+                    termTitle: "關鍵術語",
+                    sourceTitle: "參考來源",
+                    history: "歷史報告",
+                    export: "匯出",
+                    flipHint: "點擊翻轉查看定義",
+                    backToSearch: "回到搜尋",
+                    googleSearch: "Google 搜尋確認",
+                    update: "更新日期"
+                },
+                en: {
+                    searchTitle: "Business Intelligence Search",
+                    keywordLabel: "Topic / Keyword",
+                    periodLabel: "Time Horizon",
+                    "1day": "Past 1 Day", "1week": "Past 1 Week", "1month": "Past 1 Month", "1quarter": "Past 1 Quarter",
+                    generateBtn: "Generate AI Insight",
+                    processing: "AI Analyzing Data Streams...",
+                    summaryTitle: "Executive Summary",
+                    termTitle: "Key Terminology",
+                    sourceTitle: "References",
+                    history: "Reports",
+                    export: "Export",
+                    flipHint: "Click to flip for definition",
+                    backToSearch: "Back to Search",
+                    googleSearch: "Verify on Google",
+                    update: "Updated"
+                }
+            },
+
+            init() {
+                this.loadState();
+                this.cacheDOM();
+                this.bindEvents();
+                this.renderUI();
+                this.renderHistory();
+                this.updateFooterDate();
+                
+                window.speechSynthesis.onvoiceschanged = () => this.loadVoices();
+                this.loadVoices();
+            },
+
+            cacheDOM() {
+                this.dom = {
+                    body: document.body,
+                    header: document.querySelector('header'),
+                    sidebar: document.getElementById('sidebar'),
+                    overlay: document.getElementById('overlay'),
+                    searchView: document.getElementById('search-view'),
+                    contentView: document.getElementById('content-view'),
+                    keywordInput: document.getElementById('keyword'),
+                    periodSelect: document.getElementById('period'),
+                    loading: document.getElementById('loading'),
+                    historyList: document.getElementById('history-list'),
+                    
+                    displayKeyword: document.getElementById('display-keyword'),
+                    displayPeriod: document.getElementById('display-period'),
+                    displayTitle: document.getElementById('display-title'),
+                    displayDate: document.getElementById('display-date'),
+                    summaryContent: document.getElementById('summary-content'),
+                    termList: document.getElementById('term-list'),
+                    sourceList: document.getElementById('source-list'),
+                    
+                    playerWrapper: document.getElementById('player-wrapper'),
+                    voiceSelect: document.getElementById('voice-select'),
+                    playBtn: document.getElementById('play-btn'),
+                    
+                    menuBtn: document.getElementById('menu-btn'),
+                    closeSidebarBtn: document.getElementById('close-sidebar'),
+                    themeBtn: document.getElementById('theme-btn'),
+                    langBtn: document.getElementById('lang-btn'),
+                    generateBtn: document.getElementById('generate-btn'),
+                    exportBtn: document.getElementById('export-btn'),
+                    deleteCurrBtn: document.getElementById('delete-curr-btn'),
+                    stopBtn: document.getElementById('stop-btn'),
+                    backHomeBtn: document.getElementById('back-home-btn'),
+                    googleSearchBtn: document.getElementById('google-search-btn'),
+                    updateDate: document.getElementById('update-date')
+                };
+            },
+
+            bindEvents() {
+                this.dom.menuBtn.addEventListener('click', () => this.toggleSidebar(true));
+                this.dom.closeSidebarBtn.addEventListener('click', () => this.toggleSidebar(false));
+                this.dom.overlay.addEventListener('click', () => this.toggleSidebar(false));
+                
+                this.dom.themeBtn.addEventListener('click', () => this.toggleTheme());
+                this.dom.langBtn.addEventListener('click', () => this.toggleLang());
+                
+                this.dom.generateBtn.addEventListener('click', () => this.generateReport());
+                this.dom.googleSearchBtn.addEventListener('click', () => this.openGoogleSearch());
+
+                this.dom.deleteCurrBtn.addEventListener('click', () => this.deleteCurrent());
+                this.dom.exportBtn.addEventListener('click', () => this.exportCurrent());
+
+                this.dom.playBtn.addEventListener('click', () => this.toggleSpeech());
+                this.dom.stopBtn.addEventListener('click', () => this.stopSpeech());
+            },
+
+            loadVoices() {
+                this.data.voices = window.speechSynthesis.getVoices();
+                this.updateVoiceList();
+            },
+
+            updateVoiceList() {
+                const langCode = this.data.lang === 'zh' ? 'zh' : 'en';
+                // 設定優先語音：英文優先 UK Male
+                const preferredKeywords = {
+                    zh: ['Google 國語（台灣）', 'Google 國語(台灣)', 'Microsoft Yating'],
+                    en: ['Google UK English Male', 'Google US English'] 
+                };
+
+                const targets = preferredKeywords[langCode];
+                let matchedVoices = [];
+
+                targets.forEach(keyword => {
+                    const found = this.data.voices.find(v => v.name.includes(keyword));
+                    if (found && !matchedVoices.includes(found)) {
+                        matchedVoices.push(found);
+                    }
+                });
+
+                if (matchedVoices.length === 0) {
+                    matchedVoices = this.data.voices.filter(v => v.lang.startsWith(langCode));
+                }
+
+                this.dom.voiceSelect.innerHTML = matchedVoices.length > 0 
+                    ? matchedVoices.map(v => `<option value="${v.name}">${v.name.replace('Google ', '').replace('Microsoft ', '')}</option>`).join('')
+                    : `<option value="">Default (${langCode})</option>`;
+            },
+
+            updateFooterDate() {
+                const today = new Date().toISOString().split('T')[0];
+                const prefix = this.i18n[this.data.lang].update;
+                this.dom.updateDate.textContent = `${prefix}: ${today}`;
+            },
+
+            generateReport() {
+                const keyword = this.dom.keywordInput.value.trim();
+                const period = this.dom.periodSelect.value;
+                if (!keyword) return alert("Please enter a keyword");
+
+                this.dom.loading.style.display = 'flex';
+                this.dom.generateBtn.disabled = true;
+
+                // 使用 Mock Data
+                setTimeout(() => {
+                    const mockData = this.createMockData(keyword, period);
+                    this.data.history.unshift(mockData);
+                    this.data.currentId = mockData.id;
+                    
+                    this.saveState();
+                    this.renderHistory();
+                    this.loadContent(mockData.id);
+                    
+                    this.dom.loading.style.display = 'none';
+                    this.dom.generateBtn.disabled = false;
+                    this.dom.keywordInput.value = '';
+                }, 1500);
+            },
+
+            createMockData(keyword, period) {
+                const now = new Date();
+                const timeStr = now.toISOString().split('T')[0];
+                const keyLower = keyword.toLowerCase();
+
+                let category = 'general';
+                if (keyLower.includes('ai') || keyLower.includes('tech') || keyLower.includes('cyber') || keyLower.includes('chip') || keyLower.includes('semi')) {
+                    category = 'tech';
+                } else if (keyLower.includes('stock') || keyLower.includes('market') || keyLower.includes('finance') || keyLower.includes('bank')) {
+                    category = 'finance';
+                }
+
+                let data = {
+                    id: Date.now().toString(),
+                    keyword: keyword,
+                    period: period,
+                    timestamp: timeStr,
+                    sources: [
+                        { title: `Google News: ${keyword} latest`, url: `https://www.google.com/search?q=${keyword}&tbm=nws` },
+                        { title: `Reuters: Global report on ${keyword}`, url: "#" },
+                        { title: `Bloomberg: Market analysis`, url: "#" }
+                    ]
+                };
+
+                if (category === 'tech') {
+                    data.title_zh = `${keyword}：技術突破與產業鏈重組分析`;
+                    data.title_en = `${keyword}: Technological Breakthroughs & Supply Chain Restructuring`;
+                    data.summary_zh = `針對 ${keyword} 的最新技術追蹤顯示以下動態：\n\n1. 算力與效能提升：\n最新測試顯示，新一代 ${keyword} 架構在運算效率上較去年提升了 25%，主要得益於製程微縮與封裝技術的改進。\n\n2. 應用場景擴展：\n從雲端伺服器到邊緣裝置，${keyword} 的整合應用正在加速。分析師指出，2026年將是「邊緣 AI」的爆發元年。\n\n3. 地緣政治風險：\n儘管需求強勁，但針對 ${keyword} 的出口管制政策仍是不確定因素，廠商正加速在東南亞與美洲的產能佈局以分散風險。`;
+                    data.summary_en = `Latest technical tracking on ${keyword} indicates the following dynamics:\n\n1. Compute & Efficiency Gains:\nBenchmarks show the new ${keyword} architecture delivers 25% better efficiency, driven by process shrinkage and advanced packaging.\n\n2. Application Expansion:\nFrom cloud servers to edge devices, the integration of ${keyword} is accelerating. Analysts predict 2026 as the breakout year for "Edge AI".\n\n3. Geopolitical Risks:\nDespite strong demand, export controls on ${keyword} remain a variable. Manufacturers are diversifying capacity into SE Asia and the Americas.`;
+                    data.terms = [
+                        { term_zh: "先進封裝", term_en: "Advanced Packaging", desc_zh: "將多個晶片整合在同一封裝內以提升效能的技術，如 CoWoS。", desc_en: "Techniques like CoWoS to integrate multiple chips into a single package for better performance." },
+                        { term_zh: "邊緣運算", term_en: "Edge Computing", desc_zh: "在資料產生的源頭（如裝置端）進行運算，而非傳回雲端。", desc_en: "Processing data near the source of generation rather than in a centralized cloud." }
+                    ];
+                } else if (category === 'finance') {
+                    data.title_zh = `${keyword}：市場波動與投資評級展望`;
+                    data.title_en = `${keyword}: Market Volatility & Investment Rating Outlook`;
+                    data.summary_zh = `本週針對 ${keyword} 的市場分析摘要：\n\n1. 資金流向：\n機構投資人過去一週對 ${keyword} 板塊呈現淨流入狀態，顯示市場信心正在回升，儘管短期波動仍存。\n\n2. 獲利預期修正：\n由於原物料成本上升，分析師微幅下調了 ${keyword} 相關企業的Ｑ2 毛利率預測，但維持全年營收成長目標不變。\n\n3. 總經環境影響：\n聯準會的最新利率決策對 ${keyword} 的估值模型產生了正面影響，尤其是高成長型的相關標的。`;
+                    data.summary_en = `Weekly market analysis summary for ${keyword}:\n\n1. Capital Flows:\nInstitutional investors showed net inflows into the ${keyword} sector this week, indicating recovering confidence despite short-term volatility.\n\n2. Earnings Revision:\nDue to rising raw material costs, analysts slightly downgraded Q2 gross margin forecasts for ${keyword} firms, but maintained full-year revenue targets.\n\n3. Macro Impact:\nThe Fed's latest interest rate decision has positively impacted valuation models for ${keyword}, especially for high-growth assets.`;
+                    data.terms = [
+                        { term_zh: "淨流入", term_en: "Net Inflow", desc_zh: "特定期間內進入資產的資金多於流出的資金。", desc_en: "More money entering an asset than leaving it over a specific period." },
+                        { term_zh: "估值模型", term_en: "Valuation Model", desc_zh: "用於估算資產或公司公允價值的數學模型。", desc_en: "Mathematical models used to estimate the fair value of an asset or company." }
+                    ];
+                } else {
+                    data.title_zh = `${keyword}：關鍵趨勢與策略影響評估`;
+                    data.title_en = `${keyword}: Key Trends & Strategic Impact Assessment`;
+                    data.summary_zh = `針對 ${keyword} 的綜合觀察報告：\n\n1. 產業動態：\n${keyword} 正在經歷快速的產業整合，主要參與者透過併購來擴大市佔率。這可能導致短期內的價格競爭趨緩。\n\n2. 消費者行為：\n數據顯示，消費者對 ${keyword} 相關產品的偏好正在從「價格導向」轉向「價值導向」，品牌忠誠度成為關鍵。\n\n3. 永續發展 (ESG)：\n針對 ${keyword} 的環境法規日益嚴格，企業必須增加在綠色製程上的資本支出以符合合規要求。`;
+                    data.summary_en = `Comprehensive observation report on ${keyword}:\n\n1. Industry Dynamics:\n${keyword} is undergoing rapid consolidation as major players expand share via M&A. This may slow price competition in the near term.\n\n2. Consumer Behavior:\nData shows consumer preference for ${keyword} products shifting from "price-driven" to "value-driven", making brand loyalty key.\n\n3. Sustainability (ESG):\nEnvironmental regulations on ${keyword} are tightening, forcing companies to increase CapEx on green processes for compliance.`;
+                    data.terms = [
+                        { term_zh: "產業整合", term_en: "Industry Consolidation", desc_zh: "競爭對手合併或被收購，導致市場上公司數量減少的過程。", desc_en: "The process where competitors merge or are acquired, reducing the number of companies." },
+                        { term_zh: "資本支出", term_en: "CapEx", desc_zh: "企業用於購買、維護或升級實體資產的資金。", desc_en: "Capital Expenditure; funds used by a company to acquire, upgrade, and maintain physical assets." }
+                    ];
+                }
+                return data;
+            },
+
+            loadContent(id) {
+                const item = this.data.history.find(i => i.id === id);
+                if (!item) return;
+                
+                this.data.currentId = id;
+                this.stopSpeech();
+                this.scrollToTop();
+
+                this.dom.searchView.style.display = 'none';
+                this.dom.contentView.style.display = 'block';
+                this.dom.playerWrapper.style.display = 'flex'; 
+                this.dom.backHomeBtn.style.display = 'flex';
+
+                this.dom.displayKeyword.textContent = item.keyword;
+                this.dom.displayDate.textContent = item.timestamp;
+                
+                const periodText = this.i18n[this.data.lang][item.period] || item.period;
+                this.dom.displayPeriod.textContent = periodText;
+                
+                this.updateVoiceList();
+                this.renderContentText(item);
+                this.renderHistory();
+                this.toggleSidebar(false);
+            },
+
+            renderContentText(item) {
+                const isZh = this.data.lang === 'zh';
+                
+                this.dom.displayTitle.textContent = isZh ? item.title_zh : item.title_en;
+                
+                // 處理摘要文字：分段並生成 HTML
+                const rawText = isZh ? item.summary_zh : item.summary_en;
+                const paragraphs = rawText.split('\n').filter(p => p.trim() !== '');
+                
+                this.dom.summaryContent.innerHTML = paragraphs
+                    .map(p => `<p class="speech-paragraph">${p}</p>`)
+                    .join('');
+                
+                // 術語卡片
+                this.dom.termList.innerHTML = item.terms.map(t => {
+                    const termTitle = isZh ? t.term_zh : t.term_en;
+                    const termDesc = isZh ? t.desc_zh : t.desc_en;
+                    const hint = this.i18n[this.data.lang].flipHint;
+                    
+                    return `
+                    <div class="flip-card" onclick="this.classList.toggle('flipped')">
+                        <div class="flip-card-inner">
+                            <div class="flip-card-front">
+                                <h3>${termTitle}</h3>
+                                <div class="hint"><i class="fa-solid fa-rotate"></i> ${hint}</div>
+                            </div>
+                            <div class="flip-card-back">
+                                <p>${termDesc}</p>
+                            </div>
+                        </div>
+                    </div>
+                    `;
+                }).join('');
+
+                this.dom.sourceList.innerHTML = item.sources.map(s => `
+                    <li><a href="${s.url}" target="_blank"><i class="fa-solid fa-arrow-up-right-from-square"></i> ${s.title}</a></li>
+                `).join('');
+                
+                const periodText = this.i18n[this.data.lang][item.period] || item.period;
+                this.dom.displayPeriod.textContent = periodText;
+            },
+
+            openGoogleSearch() {
+                if(!this.data.currentId) return;
+                const item = this.data.history.find(i => i.id === this.data.currentId);
+                let timeFilter = 'qdr:w'; 
+                if(item.period === '1d') timeFilter = 'qdr:d';
+                if(item.period === '1m') timeFilter = 'qdr:m';
+                
+                const url = `https://www.google.com/search?q=${encodeURIComponent(item.keyword)}&tbs=${timeFilter}`;
+                window.open(url, '_blank');
+            },
+
+            toggleSidebar(isOpen) {
+                if (isOpen) {
+                    this.dom.sidebar.classList.add('open');
+                    this.dom.overlay.classList.add('show');
+                } else {
+                    this.dom.sidebar.classList.remove('open');
+                    this.dom.overlay.classList.remove('show');
+                }
+            },
+
+            renderHistory() {
+                this.dom.historyList.innerHTML = this.data.history.map(item => {
+                    const periodText = this.i18n[this.data.lang][item.period] || item.period;
+                    return `
+                    <li class="history-item ${item.id === this.data.currentId ? 'active' : ''}" onclick="app.loadContent('${item.id}')">
+                        <span class="history-title">${item.keyword}</span>
+                        <div class="history-meta">
+                            <span>${item.timestamp}</span>
+                            <span>• ${periodText}</span>
+                        </div>
+                        <button class="delete-btn" onclick="event.stopPropagation(); app.deleteHistory('${item.id}')">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </li>
+                `}).join('');
+            },
+
+            goHome() {
+                this.dom.searchView.style.display = 'flex';
+                this.dom.contentView.style.display = 'none';
+                this.dom.playerWrapper.style.display = 'none';
+                this.dom.backHomeBtn.style.display = 'none';
+                this.data.currentId = null;
+                this.stopSpeech();
+                this.renderHistory();
+                this.scrollToTop();
+            },
+            
+            scrollToTop() {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            },
+
+            toggleTheme() {
+                this.data.theme = this.data.theme === 'light' ? 'dark' : 'light';
+                document.body.classList.toggle('dark-mode', this.data.theme === 'dark');
+                this.dom.themeBtn.innerHTML = this.data.theme === 'dark' ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-regular fa-moon"></i>';
+                this.saveState();
+            },
+
+            toggleLang() {
+                this.data.lang = this.data.lang === 'zh' ? 'en' : 'zh';
+                this.dom.langBtn.textContent = this.data.lang === 'zh' ? 'EN' : '中';
+                this.renderUI();
+                
+                this.updateVoiceList();
+                
+                if(this.data.currentId) {
+                    const item = this.data.history.find(i => i.id === this.data.currentId);
+                    this.renderContentText(item); 
+                    this.stopSpeech();
+                }
+                
+                this.updateFooterDate();
+                this.renderHistory();
+                this.saveState();
+            },
+
+            renderUI() {
+                const texts = this.i18n[this.data.lang];
+                document.querySelectorAll('[data-i18n]').forEach(el => {
+                    const key = el.getAttribute('data-i18n');
+                    if (texts[key]) el.textContent = texts[key];
+                });
+            },
+
+            deleteCurrent() {
+                if (confirm('Delete this report?')) {
+                    this.deleteHistory(this.data.currentId);
+                }
+            },
+
+            deleteHistory(id) {
+                this.data.history = this.data.history.filter(i => i.id !== id);
+                this.saveState();
+                this.renderHistory();
+                if (this.data.currentId === id) this.goHome();
+            },
+
+            exportCurrent() {
+                const item = this.data.history.find(i => i.id === this.data.currentId);
+                if (!item) return;
+                const text = `LoloPodcast Report\nKeyword: ${item.keyword}\nDate: ${item.timestamp}\nPeriod: ${item.period}\n\n[ZH]\n${item.title_zh}\n${item.summary_zh}\n\n[EN]\n${item.title_en}\n${item.summary_en}`;
+                const blob = new Blob([text], { type: 'text/plain' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `Report_${item.keyword}.txt`;
+                a.click();
+            },
+
+            toggleSpeech() {
+                if (this.data.isPlaying) {
+                    window.speechSynthesis.cancel(); // 停止所有並清除佇列
+                    this.data.isPlaying = false;
+                    this.dom.playBtn.innerHTML = '<i class="fa-solid fa-play"></i>';
+                    
+                    // 清除高亮
+                    document.querySelectorAll('.speech-paragraph').forEach(el => el.classList.remove('speech-active'));
+                } else {
+                    if (window.speechSynthesis.paused && window.speechSynthesis.speaking) {
+                        window.speechSynthesis.resume();
+                        this.data.isPlaying = true;
+                        this.dom.playBtn.innerHTML = '<i class="fa-solid fa-pause"></i>';
+                    } else {
+                        this.speak();
+                    }
+                }
+            },
+
+            stopSpeech() {
+                window.speechSynthesis.cancel();
+                this.resetPlayIcon();
+                // 清除高亮
+                document.querySelectorAll('.speech-paragraph').forEach(el => el.classList.remove('speech-active'));
+            },
+
+            resetPlayIcon() {
+                this.data.isPlaying = false;
+                this.dom.playBtn.innerHTML = '<i class="fa-solid fa-play"></i>';
+            },
+
+            // 核心功能：段落佇列朗讀 + 自動滾動
+            speak() {
+                window.speechSynthesis.cancel(); // 確保開始前是乾淨的
+                
+                const paragraphs = document.querySelectorAll('.speech-paragraph');
+                const selectedName = this.dom.voiceSelect.value;
+                let voice = null;
+                
+                if(selectedName) {
+                    voice = this.data.voices.find(v => v.name === selectedName);
+                }
+
+                const fallbackLang = this.data.lang === 'zh' ? 'zh-TW' : 'en-US';
+
+                // 更新 UI 狀態
+                this.data.isPlaying = true;
+                this.dom.playBtn.innerHTML = '<i class="fa-solid fa-pause"></i>';
+
+                // 將每個段落建立為獨立的 utterance 並加入佇列
+                Array.from(paragraphs).forEach((p, index) => {
+                    const text = p.textContent.trim();
+                    if (!text) return; // 跳過空段落
+
+                    const utterance = new SpeechSynthesisUtterance(text);
+                    if (voice) {
+                        utterance.voice = voice;
+                        utterance.lang = voice.lang;
+                    } else {
+                        utterance.lang = fallbackLang;
+                    }
+
+                    // 當這一段開始播放時觸發
+                    utterance.onstart = () => {
+                        // 移除所有高亮
+                        document.querySelectorAll('.speech-paragraph').forEach(el => el.classList.remove('speech-active'));
+                        // 高亮當前段落
+                        p.classList.add('speech-active');
+                        // 平滑滾動至該段落
+                        p.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    };
+
+                    // 當這一段結束時
+                    utterance.onend = () => {
+                        // 如果是最後一段，重置播放按鈕
+                        if (index === paragraphs.length - 1) {
+                            this.resetPlayIcon();
+                            p.classList.remove('speech-active');
+                        }
+                    };
+
+                    utterance.onerror = (e) => {
+                        // 忽略因使用者停止播放而產生的 canceled 錯誤
+                        if (e.error === 'canceled' || e.error === 'interrupted') {
+                            return;
+                        }
+                        console.error('Speech error:', e);
+                        // 出錯時也要嘗試重置 UI
+                        if (index === paragraphs.length - 1) this.resetPlayIcon();
+                    };
+
+                    window.speechSynthesis.speak(utterance);
+                });
+            },
+
+            saveState() {
+                // 使用新版本 key 以強制重置設定
+                localStorage.setItem('loloApp_v5', JSON.stringify({
+                    theme: this.data.theme,
+                    lang: this.data.lang,
+                    history: this.data.history
+                }));
+            },
+
+            loadState() {
+                // 使用新版本 key 以強制重置設定
+                const saved = localStorage.getItem('loloApp_v5');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    this.data.theme = parsed.theme || 'light';
+                    this.data.lang = parsed.lang || 'en';
+                    this.data.history = parsed.history || [];
+                    if (this.data.theme === 'dark') {
+                        document.body.classList.add('dark-mode');
+                        this.dom.themeBtn.innerHTML = '<i class="fa-solid fa-sun"></i>';
+                    }
+                    this.dom.langBtn.textContent = this.data.lang === 'zh' ? 'EN' : '中';
+                }
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => app.init());
+    </script>
+</body>
+</html>
