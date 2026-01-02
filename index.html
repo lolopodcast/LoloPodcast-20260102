@@ -560,10 +560,20 @@
                 theme: 'light',
                 history: [],
                 currentId: null,
-                isPlaying: false,
+                isPlaying: false, // 是否正在播放流程中
+                isPaused: false,  // 是否處於暫停狀態
+                currentParaIndex: 0, // 當前閱讀段落索引
                 voices: []
             },
             
+            // 重要：設定 true 會嘗試呼叫後端 API
+            config: {
+                USE_REAL_API: false, 
+                API_URL: 'http://localhost:3000/api/generate-summary'
+            },
+            
+            currentUtterance: null, // 用於防止 GC 回收
+
             i18n: {
                 zh: {
                     searchTitle: "商業智慧新聞搜尋",
@@ -605,7 +615,8 @@
                 this.loadState();
                 this.cacheDOM();
                 this.bindEvents();
-                this.renderUI();
+                this.renderUI(); 
+                this.updateLangBtn(); // 確保初始載入時顯示正確
                 this.renderHistory();
                 this.updateFooterDate();
                 
@@ -677,7 +688,6 @@
 
             updateVoiceList() {
                 const langCode = this.data.lang === 'zh' ? 'zh' : 'en';
-                // 設定優先語音：英文優先 UK Male
                 const preferredKeywords = {
                     zh: ['Google 國語（台灣）', 'Google 國語(台灣)', 'Microsoft Yating'],
                     en: ['Google UK English Male', 'Google US English'] 
@@ -708,7 +718,7 @@
                 this.dom.updateDate.textContent = `${prefix}: ${today}`;
             },
 
-            generateReport() {
+            async generateReport() {
                 const keyword = this.dom.keywordInput.value.trim();
                 const period = this.dom.periodSelect.value;
                 if (!keyword) return alert("Please enter a keyword");
@@ -716,20 +726,35 @@
                 this.dom.loading.style.display = 'flex';
                 this.dom.generateBtn.disabled = true;
 
-                // 使用 Mock Data
-                setTimeout(() => {
-                    const mockData = this.createMockData(keyword, period);
-                    this.data.history.unshift(mockData);
-                    this.data.currentId = mockData.id;
+                try {
+                    let newData;
+                    if (this.config.USE_REAL_API) {
+                        const url = new URL(this.config.API_URL);
+                        url.searchParams.append('keyword', keyword);
+                        url.searchParams.append('period', period);
+                        const response = await fetch(url);
+                        if (!response.ok) throw new Error('API Request Failed');
+                        newData = await response.json();
+                    } else {
+                        await new Promise(r => setTimeout(r, 1500));
+                        newData = this.createMockData(keyword, period);
+                    }
+
+                    this.data.history.unshift(newData);
+                    this.data.currentId = newData.id;
                     
                     this.saveState();
                     this.renderHistory();
-                    this.loadContent(mockData.id);
-                    
+                    this.loadContent(newData.id);
+
+                } catch (error) {
+                    console.error("Error:", error);
+                    alert("Generate failed. Please try again.");
+                } finally {
                     this.dom.loading.style.display = 'none';
                     this.dom.generateBtn.disabled = false;
                     this.dom.keywordInput.value = '';
-                }, 1500);
+                }
             },
 
             createMockData(keyword, period) {
@@ -814,10 +839,8 @@
 
             renderContentText(item) {
                 const isZh = this.data.lang === 'zh';
-                
                 this.dom.displayTitle.textContent = isZh ? item.title_zh : item.title_en;
                 
-                // 處理摘要文字：分段並生成 HTML
                 const rawText = isZh ? item.summary_zh : item.summary_en;
                 const paragraphs = rawText.split('\n').filter(p => p.trim() !== '');
                 
@@ -825,12 +848,10 @@
                     .map(p => `<p class="speech-paragraph">${p}</p>`)
                     .join('');
                 
-                // 術語卡片
                 this.dom.termList.innerHTML = item.terms.map(t => {
                     const termTitle = isZh ? t.term_zh : t.term_en;
                     const termDesc = isZh ? t.desc_zh : t.desc_en;
                     const hint = this.i18n[this.data.lang].flipHint;
-                    
                     return `
                     <div class="flip-card" onclick="this.classList.toggle('flipped')">
                         <div class="flip-card-inner">
@@ -916,7 +937,7 @@
 
             toggleLang() {
                 this.data.lang = this.data.lang === 'zh' ? 'en' : 'zh';
-                this.dom.langBtn.textContent = this.data.lang === 'zh' ? 'EN' : '中';
+                this.updateLangBtn();
                 this.renderUI();
                 
                 this.updateVoiceList();
@@ -930,6 +951,12 @@
                 this.updateFooterDate();
                 this.renderHistory();
                 this.saveState();
+            },
+
+            updateLangBtn() {
+                // 如果目前是英文，按鈕顯示「中」表示點擊可切換到中文
+                // 如果目前是中文，按鈕顯示「EN」表示點擊可切換到英文
+                this.dom.langBtn.textContent = this.data.lang === 'zh' ? 'EN' : '中';
             },
 
             renderUI() {
@@ -964,104 +991,106 @@
                 a.click();
             },
 
+            // 核心播放邏輯更新：使用 isPaused 與 isPlaying 狀態機
             toggleSpeech() {
+                const synth = window.speechSynthesis;
+                
                 if (this.data.isPlaying) {
-                    window.speechSynthesis.cancel(); // 停止所有並清除佇列
-                    this.data.isPlaying = false;
-                    this.dom.playBtn.innerHTML = '<i class="fa-solid fa-play"></i>';
-                    
-                    // 清除高亮
-                    document.querySelectorAll('.speech-paragraph').forEach(el => el.classList.remove('speech-active'));
-                } else {
-                    if (window.speechSynthesis.paused && window.speechSynthesis.speaking) {
-                        window.speechSynthesis.resume();
-                        this.data.isPlaying = true;
+                    // 播放模式中
+                    if (this.data.isPaused) {
+                        // 當前為暫停 -> 執行續播
+                        synth.resume();
+                        this.data.isPaused = false;
                         this.dom.playBtn.innerHTML = '<i class="fa-solid fa-pause"></i>';
                     } else {
-                        this.speak();
+                        // 當前為播放中 -> 執行暫停
+                        synth.pause();
+                        this.data.isPaused = true;
+                        this.dom.playBtn.innerHTML = '<i class="fa-solid fa-play"></i>';
                     }
+                } else {
+                    // 停止模式中 -> 從頭開始播放
+                    this.playSequence(0);
                 }
             },
 
             stopSpeech() {
                 window.speechSynthesis.cancel();
-                this.resetPlayIcon();
-                // 清除高亮
+                this.data.isPlaying = false;
+                this.data.isPaused = false;
+                this.data.currentParaIndex = 0;
+                this.dom.playBtn.innerHTML = '<i class="fa-solid fa-play"></i>';
+                // 清除所有高亮
                 document.querySelectorAll('.speech-paragraph').forEach(el => el.classList.remove('speech-active'));
             },
 
-            resetPlayIcon() {
-                this.data.isPlaying = false;
-                this.dom.playBtn.innerHTML = '<i class="fa-solid fa-play"></i>';
-            },
-
-            // 核心功能：段落佇列朗讀 + 自動滾動
-            speak() {
-                window.speechSynthesis.cancel(); // 確保開始前是乾淨的
+            // 逐段播放核心函式 (Sequential Playback)
+            playSequence(index) {
+                // 設定狀態為播放中
+                this.data.isPlaying = true;
+                this.data.isPaused = false;
+                this.data.currentParaIndex = index;
+                this.dom.playBtn.innerHTML = '<i class="fa-solid fa-pause"></i>';
                 
                 const paragraphs = document.querySelectorAll('.speech-paragraph');
-                const selectedName = this.dom.voiceSelect.value;
-                let voice = null;
                 
-                if(selectedName) {
-                    voice = this.data.voices.find(v => v.name === selectedName);
+                // 檢查索引是否超出範圍 (播放結束)
+                if (index >= paragraphs.length) {
+                    this.stopSpeech(); // 自動重置為停止狀態
+                    return;
                 }
+                
+                const p = paragraphs[index];
+                const text = p.textContent.trim();
+                
+                // 建立新的語音物件
+                const utterance = new SpeechSynthesisUtterance(text);
+                this.currentUtterance = utterance; // 重要：防止被 GC 回收
+                
+                // 設定語音
+                const selectedName = this.dom.voiceSelect.value;
+                if(selectedName) {
+                    const voice = this.data.voices.find(v => v.name === selectedName);
+                    if (voice) utterance.voice = voice;
+                }
+                // 設定語言 (Fallback)
+                utterance.lang = this.data.lang === 'zh' ? 'zh-TW' : 'en-US';
 
-                const fallbackLang = this.data.lang === 'zh' ? 'zh-TW' : 'en-US';
+                // 開始播放該段落時的事件
+                utterance.onstart = () => {
+                    // 清除舊高亮
+                    document.querySelectorAll('.speech-paragraph').forEach(el => el.classList.remove('speech-active'));
+                    // 加上新高亮
+                    p.classList.add('speech-active');
+                    // 自動滾動
+                    p.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                };
 
-                // 更新 UI 狀態
-                this.data.isPlaying = true;
-                this.dom.playBtn.innerHTML = '<i class="fa-solid fa-pause"></i>';
-
-                // 將每個段落建立為獨立的 utterance 並加入佇列
-                Array.from(paragraphs).forEach((p, index) => {
-                    const text = p.textContent.trim();
-                    if (!text) return; // 跳過空段落
-
-                    const utterance = new SpeechSynthesisUtterance(text);
-                    if (voice) {
-                        utterance.voice = voice;
-                        utterance.lang = voice.lang;
-                    } else {
-                        utterance.lang = fallbackLang;
+                // 該段落播放結束時的事件
+                utterance.onend = () => {
+                    p.classList.remove('speech-active');
+                    // 如果仍在播放狀態且未被停止，則播放下一段
+                    if (this.data.isPlaying) {
+                        this.playSequence(index + 1);
                     }
+                };
 
-                    // 當這一段開始播放時觸發
-                    utterance.onstart = () => {
-                        // 移除所有高亮
-                        document.querySelectorAll('.speech-paragraph').forEach(el => el.classList.remove('speech-active'));
-                        // 高亮當前段落
-                        p.classList.add('speech-active');
-                        // 平滑滾動至該段落
-                        p.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    };
+                utterance.onerror = (e) => {
+                    // 修正：在錯誤回報邏輯中忽略正常的 canceled 事件
+                    if (e.error === 'canceled' || e.error === 'interrupted') {
+                        return; // Normal behavior on stop/cancel
+                    }
+                    console.error("Speech Error:", e.error, e);
+                    
+                    // Stop on real errors
+                    this.stopSpeech();
+                };
 
-                    // 當這一段結束時
-                    utterance.onend = () => {
-                        // 如果是最後一段，重置播放按鈕
-                        if (index === paragraphs.length - 1) {
-                            this.resetPlayIcon();
-                            p.classList.remove('speech-active');
-                        }
-                    };
-
-                    utterance.onerror = (e) => {
-                        // 忽略因使用者停止播放而產生的 canceled 錯誤
-                        if (e.error === 'canceled' || e.error === 'interrupted') {
-                            return;
-                        }
-                        console.error('Speech error:', e);
-                        // 出錯時也要嘗試重置 UI
-                        if (index === paragraphs.length - 1) this.resetPlayIcon();
-                    };
-
-                    window.speechSynthesis.speak(utterance);
-                });
+                window.speechSynthesis.speak(utterance);
             },
 
             saveState() {
-                // 使用新版本 key 以強制重置設定
-                localStorage.setItem('loloApp_v5', JSON.stringify({
+                localStorage.setItem('loloApp_v7', JSON.stringify({ // Updated key
                     theme: this.data.theme,
                     lang: this.data.lang,
                     history: this.data.history
@@ -1069,18 +1098,16 @@
             },
 
             loadState() {
-                // 使用新版本 key 以強制重置設定
-                const saved = localStorage.getItem('loloApp_v5');
+                const saved = localStorage.getItem('loloApp_v7');
                 if (saved) {
                     const parsed = JSON.parse(saved);
                     this.data.theme = parsed.theme || 'light';
-                    this.data.lang = parsed.lang || 'en';
+                    this.data.lang = parsed.lang || 'en'; // 預設 EN
                     this.data.history = parsed.history || [];
                     if (this.data.theme === 'dark') {
                         document.body.classList.add('dark-mode');
                         this.dom.themeBtn.innerHTML = '<i class="fa-solid fa-sun"></i>';
                     }
-                    this.dom.langBtn.textContent = this.data.lang === 'zh' ? 'EN' : '中';
                 }
             }
         };
